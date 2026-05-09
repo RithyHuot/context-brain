@@ -1,0 +1,39 @@
+node_modules/
+dist/
+.next/
+next-env.d.ts
+.turbo/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Lockfiles (pnpm project — npm lockfiles are accidental)
+package-lock.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# Docker volumes
+pgdata/
+redisdata/
+
+# Filesystem workspace (local fallback for Docker dev)
+.workspace/
+
+# Git worktrees
+.worktrees/
+.worktrees

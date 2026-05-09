@@ -1,0 +1,13 @@
+export { createRetrievalPipeline, type PipelineFactoryDeps } from './create-pipeline.js';
+export { RetrievalPipeline, type SearchRequest, type SearchResponse, type SearchResultItem } from './retrieval-pipeline.js';
+export { type ContextConfig, DEFAULT_CONTEXT_CONFIG, validateContextConfig, mergeContextConfig } from './context-config.js';
+export { rrfMerge, type RankedResult, type RRFResult } from './rrf-merge.js';
+export { vectorSearch } from './vector-search.js';
+export { ftsSearch } from './fts-search.js';
+export { mmrFilter, cosineSimilarity } from './mmr.js';
+export { applyHeuristicBoosts } from './heuristic-boosts.js';
+export { deduplicateByFile } from './dedup.js';
+export { applyTokenBudget, estimateTokens } from './token-budget.js';
+export { RetrievalCache, buildCacheKey } from './retrieval-cache.js';
+export { RerankerChain } from './reranker/reranker-chain.js';
+export { hydeExpand } from './hyde.js';

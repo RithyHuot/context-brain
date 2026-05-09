@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Brand / accent — electric teal instead of blue */
+  --color-brain-50: #ecfeff;
+  --color-brain-100: #cffafe;
+  --color-brain-200: #a5f3fc;
+  --color-brain-300: #67e8f9;
+  --color-brain-400: #22d3ee;
+  --color-brain-500: #06b6d4;
+  --color-brain-600: #0891b2;
+  --color-brain-700: #0e7490;
+  --color-brain-800: #155e75;
+  --color-brain-900: #164e63;
+  --color-brain-950: #083344;
+
+  /* Dark obsidian surface system */
+  --color-surface: #0e0e12;
+  --color-surface-secondary: #16161c;
+  --color-surface-tertiary: #1d1d26;
+
+  /* Zinc-dark borders */
+  --color-border: #28283a;
+  --color-border-strong: #3c3c52;
+
+  /* Text — tuned for readability on dark backgrounds (WCAG AA) */
+  --color-text-primary: #f0f0f5;
+  --color-text-secondary: #b4b4c8;
+  --color-text-muted: #8a8aa4;
+
+  /* Status — vivid enough to read on dark bg */
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+
+  /* Font */
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Base */
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Thin dark scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* Prism.js theme (VS Code dark — already fits dark mode) */
+code[class*='language-'],
+pre[class*='language-'] {
+  color: #d4d4d4;
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  tab-size: 2;
+}
+
+pre[class*='language-'] {
+  background: #1e1e1e;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata { color: #6a9955; }
+.token.punctuation { color: #d4d4d4; }
+.token.property,
+.token.tag,
+.token.boolean,
+.token.number,
+.token.constant,
+.token.symbol { color: #b5cea8; }
+.token.selector,
+.token.attr-name,
+.token.string,
+.token.char,
+.token.builtin { color: #ce9178; }
+.token.operator,
+.token.entity,
+.token.url { color: #d4d4d4; }
+.token.atrule,
+.token.attr-value,
+.token.keyword { color: #569cd6; }
+.token.function,
+.token.class-name { color: #dcdcaa; }
+.token.regex,
+.token.important,
+.token.variable { color: #d16969; }

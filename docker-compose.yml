@@ -1,0 +1,145 @@
+services:
+  # ── Data Layer ─────────────────────────────────────────────────────────────────
+  postgres:
+    image: pgvector/pgvector:pg16
+    ports:
+      - '${POSTGRES_PORT:-54320}:5432'
+    environment:
+      POSTGRES_DB: context_brain
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '${REDIS_PORT:-56379}:6379'
+    command: redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass $REDIS_PASSWORD}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Reranker Sidecar ────────────────────────────────────────────────────────────
+  # Opt-in via profile to avoid ~2GB model download + idle process when unused.
+  # Enable with:  docker compose --profile reranker up
+  # Also set RERANKER_TIER1_ENABLED=true to have the API actually call the sidecar.
+  reranker:
+    profiles: ['reranker']
+    build:
+      context: .
+      dockerfile: Dockerfile.reranker
+    ports:
+      - '127.0.0.1:48080:18080'
+    environment:
+      MODEL_NAME: nvidia/llama-nemotron-rerank-1b-v2
+      BATCH_SIZE: 16
+      MAX_LENGTH: 512
+    volumes:
+      - reranker_models:/app/models
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 3G
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:18080/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+  # ── Application ────────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - '${PORT:-41355}:41355'
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/context_brain
+      REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      RERANKER_URL: http://reranker:18080
+      RERANKER_TIER1_ENABLED: ${RERANKER_TIER1_ENABLED:-false}
+      WORKSPACE_ROOT: /workspace
+      GRAMMARS_DIR: /app/grammars
+      MCP_POOL_SIZE: ${MCP_POOL_SIZE:-4}
+      MCP_MAX_WAITERS: ${MCP_MAX_WAITERS:-100}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text-v2-moe}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
+      RAG_CACHE_TTL_MS: ${RAG_CACHE_TTL_MS:-3600000}
+      RAG_CACHE_MAX_QUERY_LENGTH: ${RAG_CACHE_MAX_QUERY_LENGTH:-50000}
+      RAG_HYDE_ENABLED: ${RAG_HYDE_ENABLED:-false}
+      HYDE_MODEL: ${HYDE_MODEL:-phi4-mini}
+      HYDE_TIMEOUT_MS: ${HYDE_TIMEOUT_MS:-3000}
+      QUERY_REWRITE_ENABLED: ${QUERY_REWRITE_ENABLED:-true}
+      QUERY_REWRITE_MODEL: ${QUERY_REWRITE_MODEL:-phi4-mini}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - ${WORKSPACE_ROOT:-/tmp/workspace}:/workspace:ro
+      - ${HOME}/.context-brain:/root/.context-brain
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      reranker:
+        condition: service_started
+        required: false  # reranker is profile-gated; API operates in degraded mode without it
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ['worker-main']
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/context_brain
+      REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      RERANKER_URL: http://reranker:18080
+      RERANKER_TIER1_ENABLED: ${RERANKER_TIER1_ENABLED:-false}
+      WORKSPACE_ROOT: /workspace
+      GRAMMARS_DIR: /app/grammars
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text-v2-moe}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - ${WORKSPACE_ROOT:-/tmp/workspace}:/workspace:ro
+      - ${HOME}/.context-brain:/root/.context-brain
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ['next']
+    ports:
+      - '${FRONTEND_PORT:-43000}:3000'
+    environment:
+      # Server-side only — used by Next.js rewrites to reach the API container.
+      API_URL: http://api:41355
+      NODE_ENV: production
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  reranker_models:
